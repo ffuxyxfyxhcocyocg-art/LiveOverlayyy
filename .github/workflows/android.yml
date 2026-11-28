@@ -1,0 +1,46 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'source.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Extract Android project
+        run: |
+          test -f source.zip
+          mkdir project
+          unzip -q source.zip -d project
+          if [ -f project/LiveOverlay_GitHub_ready.zip ]; then
+            unzip -q project/LiveOverlay_GitHub_ready.zip -d project
+          fi
+          if [ ! -f project/settings.gradle ] && [ ! -f project/settings.gradle.kts ]; then
+            root=$(find project -name settings.gradle -o -name settings.gradle.kts | head -n 1 | xargs -r dirname)
+            test -n "$root"
+            cp -a "$root"/. project/
+          fi
+          ls -la
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Build debug APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveOverlay-debug-apk
+          path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
