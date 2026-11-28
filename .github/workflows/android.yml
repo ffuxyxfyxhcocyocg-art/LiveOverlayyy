@@ -22,6 +22,56 @@ jobs:
           test -n "$root"
           echo "PROJECT_ROOT=$root" >> "$GITHUB_ENV"
           ls -la "$root"
+      - name: Add LiveOverlay app icon
+        run: |
+          python3 - "$PROJECT_ROOT" <<'PY'
+          import pathlib, re, sys
+          root = pathlib.Path(sys.argv[1])
+          manifests = list(root.glob("**/src/main/AndroidManifest.xml"))
+          if not manifests:
+              raise SystemExit("AndroidManifest.xml não encontrado")
+          manifest = manifests[0]
+          res = manifest.parent / "res"
+          (res / "values").mkdir(parents=True, exist_ok=True)
+          (res / "drawable").mkdir(parents=True, exist_ok=True)
+          (res / "mipmap-anydpi").mkdir(parents=True, exist_ok=True)
+          (res / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
+          (res / "values" / "liveoverlay_icon.xml").write_text('''<?xml version="1.0" encoding="utf-8"?>
+          <resources><color name="liveoverlay_icon_bg">#07111F</color></resources>
+          ''')
+          foreground = '''<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#00000000" android:strokeColor="#00D9FF" android:strokeWidth="5"
+                  android:pathData="M28,30 C28,25 32,21 37,21 H71 C76,21 80,25 80,30 V76 C80,81 76,85 71,85 H37 C32,85 28,81 28,76 Z"/>
+              <path android:fillColor="#00000000" android:strokeColor="#00D9FF" android:strokeWidth="6"
+                  android:strokeLineCap="round" android:strokeLineJoin="round"
+                  android:pathData="M35,56 H43 L50,42 L59,68 L66,53 H74"/>
+              <path android:fillColor="#FF425C" android:pathData="M77,31 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0"/>
+          </vector>
+          '''
+          (res / "drawable" / "liveoverlay_icon_foreground.xml").write_text(foreground)
+          adaptive = '''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/liveoverlay_icon_bg"/>
+              <foreground android:drawable="@drawable/liveoverlay_icon_foreground"/>
+          </adaptive-icon>
+          '''
+          (res / "mipmap-anydpi-v26" / "ic_launcher.xml").write_text(adaptive)
+          legacy = foreground.replace('<path android:fillColor="#00000000" android:strokeColor="#00D9FF"', '<path android:fillColor="#07111F" android:strokeColor="#00D9FF"', 1)
+          legacy = legacy.replace('</vector>', '<path android:fillColor="#07111F" android:pathData="M0,0 H108 V108 H0 Z"/></vector>')
+          (res / "mipmap-anydpi" / "ic_launcher.xml").write_text(legacy)
+          text = manifest.read_text()
+          app = re.search(r'<application\\b[^>]*>', text, re.S)
+          if not app:
+              raise SystemExit("Tag application não encontrado no manifest")
+          tag = app.group(0)
+          tag = re.sub(r'\\s+android:(?:icon|roundIcon)="[^"]*"', '', tag)
+          tag = tag[:-1] + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher">'
+          manifest.write_text(text[:app.start()] + tag + text[app.end():])
+          print("Ícone LiveOverlay adicionado ao manifest:", manifest)
+          PY
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
