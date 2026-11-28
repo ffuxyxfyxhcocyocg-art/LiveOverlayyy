@@ -62,11 +62,11 @@ jobs:
           legacy = foreground.replace('android:viewportWidth="108" android:viewportHeight="108">', 'android:viewportWidth="108" android:viewportHeight="108">\n    <path android:fillColor="#07111F" android:pathData="M0,0 H108 V108 H0 Z"/>')
           (res / "mipmap-anydpi" / "ic_launcher.xml").write_text(legacy)
           text = manifest.read_text()
-          app = re.search(r'<application\\b[^>]*>', text, re.S)
+          app = re.search(r'<application[^>]*>', text, re.S)
           if not app:
               raise SystemExit("Tag application não encontrado no manifest")
           tag = app.group(0)
-          tag = re.sub(r'\\s+android:(?:icon|roundIcon)="[^"]*"', '', tag)
+          tag = re.sub(r'[ \t\r\n]+android:(?:icon|roundIcon)="[^"]*"', '', tag)
           tag = tag[:-1] + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher">'
           manifest.write_text(text[:app.start()] + tag + text[app.end():])
           print("Ícone LiveOverlay adicionado ao manifest:", manifest)
