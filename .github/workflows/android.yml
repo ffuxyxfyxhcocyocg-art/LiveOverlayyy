@@ -59,7 +59,7 @@ jobs:
           </adaptive-icon>
           '''
           (res / "mipmap-anydpi-v26" / "ic_launcher.xml").write_text(adaptive)
-          legacy = foreground.replace('android:viewportWidth="108" android:viewportHeight="108">', 'android:viewportWidth="108" android:viewportHeight="108">\\n    <path android:fillColor="#07111F" android:pathData="M0,0 H108 V108 H0 Z"/>')
+          legacy = foreground.replace('android:viewportWidth="108" android:viewportHeight="108">', 'android:viewportWidth="108" android:viewportHeight="108">\n    <path android:fillColor="#07111F" android:pathData="M0,0 H108 V108 H0 Z"/>')
           (res / "mipmap-anydpi" / "ic_launcher.xml").write_text(legacy)
           text = manifest.read_text()
           app = re.search(r'<application\\b[^>]*>', text, re.S)
